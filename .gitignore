@@ -1,0 +1,24 @@
+# Runtime database & live state
+data/db.json
+data/db.json.tmp
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Logs & temp files
+*.log
+server.log
+
+# Local backups
+*.zip
+*.tar.gz
+*backup*
+
+# Local reference graphics & scratch
+image_1.png
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

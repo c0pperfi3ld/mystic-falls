@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MYSTIC FALLS - 2.5D World Simulator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Main Application: Full-Screen Canvas + Floating UI Overlay -->
+    <div id="app-container">
+        <!-- Full Screen Game Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Software Inc. Style Top-Left Date & Speed HUD -->
+        <div class="hud-top-left floating-panel">
+            <div class="date-box">
+                <span id="hud-date">Friday, Winter 18, year 11</span>
+            </div>
+            <div class="speed-controls">
+                <button id="speed-pause" class="speed-btn">⏸</button>
+                <button id="speed-normal" class="speed-btn active">▶</button>
+                <button id="speed-fast" class="speed-btn">⏩</button>
+            </div>
+            <div class="speed-controls zoom-controls">
+                <button id="zoom-out" class="speed-btn" title="Zoom out (-)">−</button>
+                <button id="zoom-reset" class="speed-btn" title="Reset zoom (0)">100%</button>
+                <button id="zoom-in" class="speed-btn" title="Zoom in (+)">+</button>
+            </div>
+        </div>
+
+        <!-- Software Inc. Style Top-Right Company Stats HUD -->
+        <div class="hud-top-right floating-panel">
+            <div class="stat-item"><span class="icon">⭐</span> <span id="stat-rating">269</span></div>
+            <div class="stat-item red"><span class="icon">👥</span> <span id="stat-followers">1,284</span></div>
+            <div class="stat-item"><span class="icon">🏆</span> <span id="stat-reputation">26,785</span></div>
+            <div class="stat-item green"><span class="icon">💰</span> <span id="stat-cash">$3,415,208</span></div>
+            <div class="stat-item user-chip"><span class="icon">👤</span> <span id="hud-user">Guest</span></div>
+        </div>
+
+        <!-- Bottom Navigation Bar (Management & Zone Tools) -->
+        <div class="bottom-toolbar floating-panel">
+            <button class="tool-btn" data-zone="study">📚 Study</button>
+            <button class="tool-btn" data-zone="todo">📋 Todo</button>
+            <button class="tool-btn" data-zone="cinema">📺 Cinema</button>
+            <button class="tool-btn" data-zone="calendar">📅 Calendar</button>
+            <button class="tool-btn" data-zone="emergency">🚨 Emergency</button>
+            <button class="tool-btn" data-zone="profile">👤 Avatar</button>
+            <button class="tool-btn" id="sleep-btn">🛏 Sleep</button>
+            <div class="toolbar-sep"></div>
+            <input type="text" id="chat-input" placeholder="Say something to the office...">
+            <button id="send-chat-btn" class="tool-btn primary">Send</button>
+        </div>
+
+        <!-- Interaction Prompt -->
+        <div id="interaction-prompt" class="hidden floating-panel">
+            Press <kbd>E</kbd> <span id="interaction-label">to interact</span>
+        </div>
+
+        <!-- Room activity button (appears while standing inside a room) -->
+        <button id="interact-btn" class="interact-btn hidden" title="Start or leave the room activity (F)">
+            <span class="interact-btn-text"><span class="interact-ic">▶</span> <span id="interact-btn-main">INTERACT</span></span>
+            <span class="interact-btn-sub" id="interact-btn-sub">Watch a film</span>
+        </button>
+
+        <!-- Mentions waiting to be marked read -->
+        <div id="mention-bar" class="hidden"></div>
+    </div>
+
+    <!-- Study Zone Modal -->
+    <div id="study-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>📚 Study &amp; Research Department</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <div class="study-tools">
+                    <div class="tool-box retro-box">
+                        <h4>Pomodoro Focus Timer</h4>
+                        <div id="timer-display" class="big-timer">25:00</div>
+                        <div class="timer-controls">
+                            <button id="start-timer" class="retro-btn sm primary">Start</button>
+                            <button id="pause-timer" class="retro-btn sm">Pause</button>
+                            <button id="reset-timer" class="retro-btn sm">Reset</button>
+                        </div>
+                    </div>
+                    <div class="tool-box retro-box flex-grow">
+                        <h4>Study Notes &amp; Research</h4>
+                        <textarea id="study-notes" placeholder="Jot down research notes, algorithms, or code snippets here..."></textarea>
+                        <button id="save-notes" class="retro-btn sm">Save Notes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Todo Zone Modal -->
+    <div id="todo-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>📋 Station Todo &amp; Task Assignment</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <div class="todo-controls">
+                    <input type="text" id="new-todo-input" placeholder="Add new task...">
+                    <select id="todo-assignee">
+                        <option value="Commander Alex">Commander Alex</option>
+                        <option value="Navigator Maya">Navigator Maya</option>
+                        <option value="Engineer Leo">Engineer Leo</option>
+                    </select>
+                    <button id="add-todo-btn" class="retro-btn sm primary">Assign Task</button>
+                </div>
+                <div class="todo-list-container" id="todo-list"></div>
+                <p class="hint-line">The board on the management wall grows taller as you add tasks.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cinema / TV Modal -->
+    <div id="tv-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>📺 Cinema Wall — Disc Player</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <div class="tv-now retro-box">
+                    <span class="tv-now-label">NOW SHOWING</span>
+                    <strong id="tv-now-title">Aurora Loop</strong>
+                </div>
+                <div class="tv-toolbar">
+                    <input type="text" id="tv-add-title" placeholder="Add a movie or series title...">
+                    <button id="tv-add-btn" class="retro-btn sm primary">+ Add to library</button>
+                </div>
+                <div class="tv-toolbar">
+                    <label class="retro-btn sm upload-btn">
+                        ⬆ Upload images
+                        <input type="file" id="tv-upload" accept="image/*" multiple>
+                    </label>
+                    <button id="tv-eject" class="retro-btn sm">⏏ Eject</button>
+                    <button id="tv-shuffle" class="retro-btn sm">🔀 Shuffle</button>
+                    <button id="tv-sort" class="retro-btn sm">⇅ Sort: default</button>
+                </div>
+                <p class="hint-line">Every entry adds a cover in front of the screen. Play one and the two corner spots and the disco rig come on.</p>
+                <div id="dvd-list" class="dvd-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Modal -->
+    <div id="calendar-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>📅 Central Office Calendar</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <div class="cal-add-row retro-box">
+                    <input type="date" id="event-date-input">
+                    <input type="text" id="event-title-input" placeholder="Event, meeting or deadline...">
+                    <button id="add-calendar-event" class="retro-btn sm primary">Add</button>
+                </div>
+                <div class="cal-nav">
+                    <button id="cal-prev" class="retro-btn sm" type="button">‹</button>
+                    <span id="cal-month-label" class="cal-month-label"></span>
+                    <button id="cal-next" class="retro-btn sm" type="button">›</button>
+                    <button id="cal-today" class="retro-btn sm" type="button">Today</button>
+                </div>
+                <div class="cal-weekdays">
+                    <span class="wk">SUN</span><span class="wk">MON</span><span class="wk">TUE</span><span class="wk">WED</span>
+                    <span class="wk">THU</span><span class="wk">FRI</span><span class="wk">SAT</span>
+                </div>
+                <div id="calendar-grid" class="cal-grid"></div>
+                <div class="cal-section-title">📌 <span id="cal-sel-label"></span></div>
+                <div id="event-list" class="cal-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Task Modal -->
+    <div id="emergency-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>🚨 Emergency Task Console</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <div id="emergency-current"></div>
+                <div class="emergency-form retro-box">
+                    <h4>Dispatch an emergency</h4>
+                    <input type="text" id="emergency-input" placeholder="What is the emergency?">
+                    <select id="emergency-assignee"></select>
+                    <div class="emergency-actions">
+                        <button id="emergency-dispatch" class="retro-btn sm primary">Deploy</button>
+                        <button id="emergency-clear" class="retro-btn sm">Stand Down</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile / Avatar Modal -->
+    <div id="profile-modal" class="zone-modal modal-overlay hidden">
+        <div class="modal-content retro-box wide">
+            <div class="modal-header">
+                <h3>👤 Your Avatar</h3>
+                <button class="close-modal-btn">&times;</button>
+            </div>
+            <div class="zone-body">
+                <p class="hint-line">Pick a model. It saves to your account and everyone in the office sees it. Idle for 45 seconds or log out and your character walks to its own bed.</p>
+                <div id="avatar-grid" class="avatar-grid"></div>
+                <div class="profile-actions">
+                    <span id="profile-name" class="profile-name"></span>
+                    <button id="logout-btn" class="retro-btn sm">Log out</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth screen: register / login -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-card retro-box">
+            <div class="auth-logo">MYSTIC FALLS</div>
+            <p class="auth-sub">Sign in to walk the office. New here? Register an account and pick an avatar.</p>
+            <div class="auth-tabs">
+                <button id="auth-tab-login" class="auth-tab active" type="button">Log in</button>
+                <button id="auth-tab-register" class="auth-tab" type="button">Register</button>
+            </div>
+            <div class="auth-fields">
+                <input id="auth-name" type="text" placeholder="Username" autocomplete="username" maxlength="18">
+                <input id="auth-pass" type="password" placeholder="Password" autocomplete="current-password" maxlength="64">
+            </div>
+            <div id="auth-avatar-wrap" class="hidden">
+                <div class="auth-label">Choose your avatar model</div>
+                <div id="auth-avatar-grid" class="avatar-grid"></div>
+            </div>
+            <div id="auth-error" class="auth-error"></div>
+            <button id="auth-submit" class="retro-btn primary auth-submit" type="button">Log in</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

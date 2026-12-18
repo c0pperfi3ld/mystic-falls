@@ -1,0 +1,24 @@
+{
+  "users": [],
+  "sessions": {},
+  "world": {
+    "todos": [
+      { "id": 1, "text": "Review architecture specifications", "assignee": "Commander Alex", "completed": false },
+      { "id": 2, "text": "Optimize isometric canvas renderer", "assignee": "Engineer Leo", "completed": true },
+      { "id": 3, "text": "Prepare security lab brief", "assignee": "Navigator Maya", "completed": false }
+    ],
+    "calendarEvents": {
+      "2026-12-18": ["Core Team Sync (10:00 AM)", "Security Audit Review (3:00 PM)"],
+      "2026-12-20": ["Mystic Falls Release Demo"]
+    },
+    "media": [
+      { "id": "t1", "kind": "title", "title": "Interstellar", "rating": 5 },
+      { "id": "t2", "kind": "title", "title": "The Expanse", "rating": 4 },
+      { "id": "t3", "kind": "title", "title": "Dune: Part Two", "rating": 5 },
+      { "id": "t4", "kind": "title", "title": "Severance", "rating": 5 }
+    ],
+    "emergency": null
+  },
+  "nextBed": 0,
+  "messages": []
+}
