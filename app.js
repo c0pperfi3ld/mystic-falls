@@ -6954,19 +6954,255 @@ function drawSpeakerTower(gx, gy, tileW, tileH, originX, originY) {
     });
 
     // =====================================================================
-    // 20. ACCOUNTS, SHARED BOARDS, PRESENCE, BEDS
+    // 20. ACCOUNTS, SHARED BOARDS, PRESENCE, BEDS & STATIC CLIENT MOCK
     // =====================================================================
+    let isStaticMode = (typeof location !== 'undefined' && (
+        location.hostname.endsWith('github.io') ||
+        location.hostname.endsWith('.pages.dev') ||
+        location.hostname.endsWith('netlify.app') ||
+        location.protocol === 'file:'
+    ));
+
+    function updateNetworkBadge() {
+        const el = document.getElementById('hud-net-text');
+        const chip = document.getElementById('hud-net');
+        const hint = document.getElementById('auth-mode-hint');
+        if (isStaticMode) {
+            if (el) el.textContent = 'Web Demo';
+            if (chip) chip.title = 'Running on GitHub Pages (Client simulation with local save)';
+            if (hint) hint.innerHTML = '🌐 <strong>GitHub Pages Edition</strong> — Runs client-side in browser.<br>Pick an avatar, type a name, or click Quick Play!';
+        } else {
+            if (el) el.textContent = 'LAN Node';
+            if (chip) chip.title = 'Connected to Node.js backend server';
+            if (hint) hint.innerHTML = '🖥️ <strong>Connected to LAN Server</strong> — Multiplayer sync active.';
+        }
+    }
+
+    const DEFAULT_STATIC_WORLD = {
+        todos: [
+            { id: 1, text: 'Review architecture specifications', assignee: 'Commander Alex', completed: false },
+            { id: 2, text: 'Optimize isometric canvas renderer', assignee: 'Engineer Leo', completed: true },
+            { id: 3, text: 'Prepare security lab brief', assignee: 'Navigator Maya', completed: false }
+        ],
+        calendarEvents: {
+            '2026-12-18': ['Core Team Sync (10:00 AM)', 'Security Audit Review (3:00 PM)'],
+            '2026-12-20': ['Mystic Falls Release Demo']
+        },
+        media: [
+            { id: 't1', kind: 'title', title: 'Interstellar', rating: 5 },
+            { id: 't2', kind: 'title', title: 'The Expanse', rating: 4 },
+            { id: 't3', kind: 'title', title: 'Dune: Part Two', rating: 5 },
+            { id: 't4', kind: 'title', title: 'Severance', rating: 5 }
+        ],
+        emergency: null
+    };
+
+    function getMockWorld() {
+        try {
+            const raw = localStorage.getItem('mystic_falls_world');
+            if (raw) return JSON.parse(raw);
+        } catch (e) { }
+        return JSON.parse(JSON.stringify(DEFAULT_STATIC_WORLD));
+    }
+
+    function setMockWorld(w) {
+        try { localStorage.setItem('mystic_falls_world', JSON.stringify(w)); } catch (e) { }
+    }
+
+    function getMockUsers() {
+        try {
+            const raw = localStorage.getItem('mystic_falls_users');
+            if (raw) return JSON.parse(raw);
+        } catch (e) { }
+        return [
+            { id: 'miraj', name: 'Miraj', avatar: 'crimson-bot', bed: 0, status: 'active', room: 'study', x: 26, y: 30 },
+            { id: 'alex', name: 'Alex', avatar: 'azure-bot', bed: 1, status: 'active', room: 'study', x: 24, y: 32 }
+        ];
+    }
+
+    function setMockUsers(u) {
+        try { localStorage.setItem('mystic_falls_users', JSON.stringify(u)); } catch (e) { }
+    }
+
+    function getMockSession() {
+        try {
+            const raw = localStorage.getItem('mystic_falls_session');
+            if (raw) return JSON.parse(raw);
+        } catch (e) { }
+        return null;
+    }
+
+    function setMockSession(s) {
+        try {
+            if (s) localStorage.setItem('mystic_falls_session', JSON.stringify(s));
+            else localStorage.removeItem('mystic_falls_session');
+        } catch (e) { }
+    }
+
+    function getMockMessages() {
+        try {
+            const raw = localStorage.getItem('mystic_falls_messages');
+            if (raw) return JSON.parse(raw);
+        } catch (e) { }
+        return [];
+    }
+
+    function setMockMessages(m) {
+        try { localStorage.setItem('mystic_falls_messages', JSON.stringify(m)); } catch (e) { }
+    }
+
+    async function mockApi(path, body) {
+        if (path === '/api/me') {
+            const user = getMockSession();
+            if (!user) throw new Error('Not logged in');
+            return {
+                user: user,
+                users: getMockUsers(),
+                world: getMockWorld(),
+                messages: getMockMessages()
+            };
+        }
+        if (path === '/api/register') {
+            const users = getMockUsers();
+            const name = (body.name || 'Guest').trim();
+            let user = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+            if (user) throw new Error('Username already taken in local store.');
+            const bed = users.length % 5;
+            user = {
+                id: 'usr_' + Date.now().toString(36),
+                name: name,
+                avatar: body.avatar || 'crimson-bot',
+                bed: bed,
+                roomTime: {},
+                status: 'active'
+            };
+            users.push(user);
+            setMockUsers(users);
+            setMockSession(user);
+            return {
+                user: user,
+                users: users,
+                world: getMockWorld(),
+                messages: getMockMessages()
+            };
+        }
+        if (path === '/api/login') {
+            const users = getMockUsers();
+            const name = (body.name || '').trim();
+            let user = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+            if (!user) {
+                const bed = users.length % 5;
+                user = {
+                    id: 'usr_' + Date.now().toString(36),
+                    name: name || 'Explorer',
+                    avatar: body.avatar || 'crimson-bot',
+                    bed: bed,
+                    roomTime: {},
+                    status: 'active'
+                };
+                users.push(user);
+                setMockUsers(users);
+            }
+            setMockSession(user);
+            return {
+                user: user,
+                users: users,
+                world: getMockWorld(),
+                messages: getMockMessages()
+            };
+        }
+        if (path === '/api/logout') {
+            setMockSession(null);
+            return { ok: true };
+        }
+        if (path === '/api/world') {
+            setMockWorld(body);
+            return { ok: true, world: body };
+        }
+        if (path === '/api/presence') {
+            const sess = getMockSession();
+            const users = getMockUsers();
+            if (sess) {
+                const idx = users.findIndex(u => u.id === sess.id);
+                if (idx !== -1) {
+                    users[idx].x = body.x;
+                    users[idx].y = body.y;
+                    users[idx].room = body.room;
+                    users[idx].status = body.status;
+                    users[idx].act = body.act;
+                }
+            }
+            return {
+                users: users,
+                messages: getMockMessages(),
+                you: { roomTime: state.roomTime },
+                act: body.act
+            };
+        }
+        if (path === '/api/profile') {
+            const sess = getMockSession();
+            if (sess) {
+                sess.avatar = body.avatar;
+                setMockSession(sess);
+                const users = getMockUsers();
+                const u = users.find(x => x.id === sess.id);
+                if (u) { u.avatar = body.avatar; setMockUsers(users); }
+            }
+            return { user: sess };
+        }
+        if (path === '/api/message') {
+            const msgs = getMockMessages();
+            const msg = {
+                id: 'msg_' + Date.now(),
+                from: (state.me && state.me.name) || 'Anonymous',
+                to: body.to,
+                text: body.text,
+                at: Date.now()
+            };
+            msgs.push(msg);
+            setMockMessages(msgs);
+            return { messages: msgs };
+        }
+        if (path === '/api/message/read') {
+            let msgs = getMockMessages();
+            msgs = msgs.filter(m => m.id !== body.id);
+            setMockMessages(msgs);
+            return { messages: msgs };
+        }
+        if (path === '/api/upload') {
+            return { ok: true, url: body.dataUrl };
+        }
+        return {};
+    }
+
     async function api(path, body) {
-        const res = await fetch(path, {
-            method: body === undefined ? 'GET' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: body === undefined ? undefined : JSON.stringify(body)
-        });
-        let data = null;
-        try { data = await res.json(); } catch (e) { }
-        if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
-        return data || {};
+        if (isStaticMode) {
+            return mockApi(path, body);
+        }
+        try {
+            const res = await fetch(path, {
+                method: body === undefined ? 'GET' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: body === undefined ? undefined : JSON.stringify(body)
+            });
+            let data = null;
+            try { data = await res.json(); } catch (e) { }
+            if (res.status === 404 || res.status === 405) {
+                isStaticMode = true;
+                updateNetworkBadge();
+                return mockApi(path, body);
+            }
+            if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+            return data || {};
+        } catch (err) {
+            if (/Failed to fetch|NetworkError|Load failed|404|405/.test(err.message) || location.protocol === 'file:') {
+                isStaticMode = true;
+                updateNetworkBadge();
+                return mockApi(path, body);
+            }
+            throw err;
+        }
     }
 
     function worldSnapshot() {
@@ -7121,6 +7357,7 @@ function drawSpeakerTower(gx, gy, tileW, tileH, originX, originY) {
         authPass.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
         authSubmitBtn.textContent = mode === 'register' ? 'Create account & enter' : 'Log in';
         authError.textContent = '';
+        updateNetworkBadge();
     }
     buildAvatarGrid(document.getElementById('auth-avatar-grid'), authAvatar, (id) => { authAvatar = id; });
     authTabLogin.addEventListener('click', () => setAuthMode('login'));
@@ -7146,6 +7383,32 @@ function drawSpeakerTower(gx, gy, tileW, tileH, originX, originY) {
     authSubmitBtn.addEventListener('click', submitAuth);
     authPass.addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
     authName.addEventListener('keydown', e => { if (e.key === 'Enter') authPass.focus(); });
+
+    const authGuestBtn = document.getElementById('auth-guest');
+    if (authGuestBtn) {
+        authGuestBtn.addEventListener('click', async () => {
+            let name = authName.value.trim() || 'Explorer';
+            isStaticMode = true;
+            updateNetworkBadge();
+            authSubmitBtn.disabled = true;
+            authGuestBtn.disabled = true;
+            authGuestBtn.textContent = 'Entering…';
+            try {
+                let data = null;
+                try {
+                    data = await mockApi('/api/register', { name: name, password: 'guest', avatar: authAvatar });
+                } catch (err) {
+                    data = await mockApi('/api/login', { name: name, password: 'guest', avatar: authAvatar });
+                }
+                enterGame(data);
+            } catch (e) {
+                authSubmitBtn.disabled = false;
+                authGuestBtn.disabled = false;
+                authGuestBtn.textContent = '🎮 Quick Play as Guest';
+                authError.textContent = e.message || 'Could not enter guest mode.';
+            }
+        });
+    }
 
     const sleepBtn = document.getElementById('sleep-btn');
     if (sleepBtn) sleepBtn.addEventListener('click', () => {
@@ -7237,14 +7500,15 @@ function drawSpeakerTower(gx, gy, tileW, tileH, originX, originY) {
 
     // ---- boot: reuse an existing session, otherwise show the gate ----
     (async () => {
-        if (location.protocol === 'file:') {
-            authError.textContent = 'Open this page through the running server (http://<your-ip>:' + location.port + ') to play online.';
-            authSubmitBtn.disabled = true;
-            return;
-        }
+        updateNetworkBadge();
         try {
             const data = await api('/api/me');
-            if (data && data.user) enterGame(data);
+            if (data && data.user) {
+                enterGame(data);
+            } else {
+                setAuthMode('login');
+                authName.focus();
+            }
         } catch (e) {
             window.__bootErr = String(e && e.stack || e);
             setAuthMode('login');

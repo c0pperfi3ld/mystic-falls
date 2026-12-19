@@ -1254,6 +1254,48 @@ kbd {
 
 .auth-submit { width: 100%; padding: 12px; }
 
+.auth-guest {
+    width: 100%;
+    padding: 11px 12px;
+    margin-top: 8px;
+    background: #152922;
+    border: 2px solid #2e7a5c;
+    color: #7ef0c0;
+    font-family: var(--ui-font);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.auth-guest:hover {
+    background: #1c3b31;
+    border-color: #4cd69a;
+    color: #bbfde3;
+    transform: translateY(-1px);
+}
+
+.auth-mode-hint {
+    font-family: var(--ui-font);
+    font-size: 11px;
+    color: #9cb3a8;
+    line-height: 1.45;
+    text-align: center;
+    margin-top: 12px;
+    padding: 6px 10px;
+    background: rgba(20, 36, 29, 0.45);
+    border: 1px dashed #305845;
+    border-radius: 4px;
+}
+
+.stat-item.net-chip {
+    font-size: 10px;
+    font-family: var(--pixel-font);
+    border-color: #2e6955;
+    background: rgba(18, 38, 30, 0.7);
+    color: #7ef0c0;
+}
+
 /* ============ avatar picker ============ */
 .avatar-grid {
     display: grid;
